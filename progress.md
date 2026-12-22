@@ -18,3 +18,13 @@ Original prompt: Build "Wahala Survivors" free web game for George Agbe, Dec 22 
 - Perf: viewport-clipped ground/decal, cached darkness canvas, entity caps.
 - Tests: test/test-v2.mjs full pass desktop+mobile (36s kite 67 kills lv4, blackout, generator restore kills 67->91, boss, pause/resume, death in blackout code WS-19T-2N-1A-ECW7GN, restart, mobile blackout) console errors none. Evidence test/evidence2.mjs screenshots + clip-v2-blackout.mp4 (16.4s) visually inspected; iterated: POS chain bug, coin merging, splatter scale, prop icons, keke scale, interior stalls, evidence staging.
 - Launch HELD: George sign-off + Astra review of V2 evidence first. No public post.
+
+## V2.1 Astra PASS WITH FIXES patch (2026-12-22)
+- Astra V2 review 7.8/10 PASS WITH FIXES. P0 banner occlusion, P1 audio safety, P2 death card receipt look.
+- P0: all announcements flash <=0.7s (banner() clamp), NEPA countdown collapses to pulsing HUD pill top-center (BLACKOUT n · FIND GENERATOR), canvas center blackout bar/text removed. Boss announcements same rule.
+- P1: master gain 0.85 -> DynamicsCompressor limiter (threshold -18, knee 20, ratio 12, attack .003, release .25) -> destination; voice clamp 24 simultaneous, pop-free gain ramps; gesture unlock pointerdown/touchstart/keydown + Start. Headless audio state running, graph params verified; real phone listen still George.
+- P2: death card solid dark slate rgba(15,23,42,.85), 1px neon border, cyan uppercase labels, values pop; WAHALA DON WIN / RUN AM AGAIN / died-to kept.
+- Quick wins: stall drop shadow/grounding ellipse, lane marker alpha .10->.055.
+- Telemetry: test/test-v21.mjs flee-nearest kite, sampled q5s, survived 90s, died 100.8s lv15 242 kills; telemetry-v21.txt. Minute-2 density 19-37 enemies, sim frame 0.4-1.5ms; headless rAF ~21fps software render (phone fps unproven).
+- Evidence: screenshot-v21-{gameplay,upgrade,blackout,gameover}.png visually inspected; blackout banner opacity 0, pill on, center clear. Console errors none desktop+mobile.
+- Launch HELD: Astra re-review + George sign-off/phone playtest first.

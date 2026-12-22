@@ -29,15 +29,21 @@ h1{font-size:clamp(42px,11vw,92px);line-height:.92;font-weight:900;letter-spacin
 h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,230,107,.7)}
 .tag{font-size:clamp(15px,4vw,21px);font-weight:700;color:#cfe9ff;max-width:560px;text-shadow:0 2px 0 #000}
 .tag b{color:#ff9f1c}.small{font-size:13px;color:#9db4d8}
-#banner{position:fixed;z-index:7;top:18%;left:0;right:0;text-align:center;pointer-events:none;font-size:clamp(30px,8vw,64px);font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 #000,0 0 34px #ff2e63;opacity:0;transition:opacity .18s}
+#banner{position:fixed;z-index:7;top:16%;left:0;right:0;text-align:center;pointer-events:none;font-size:clamp(30px,8vw,64px);font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 #000,0 0 34px #ff2e63;opacity:0;transition:opacity .18s}
 #banner.show{opacity:1}#banner.warn{color:#ffd23f;text-shadow:0 4px 0 #000,0 0 34px #ff9f1c}
+#blackoutpill{position:fixed;z-index:6;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none;background:rgba(20,2,18,.82);border:2px solid #ff2e63;border-radius:999px;padding:5px 16px;font-weight:900;letter-spacing:1px;font-size:15px;color:#ffd7e6;text-shadow:0 2px 0 #000;box-shadow:0 0 18px rgba(255,46,99,.55);display:none;white-space:nowrap}
+#blackoutpill.on{display:block;animation:nepapulse .8s ease-in-out infinite alternate}
+@keyframes nepapulse{from{box-shadow:0 0 8px rgba(255,46,99,.35)}to{box-shadow:0 0 24px rgba(255,46,99,.9)}}
 #cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:760px}
 .card{width:210px;max-width:82vw;background:linear-gradient(180deg,#241055,#12082e);border:3px solid #ffd23f;border-radius:18px;padding:16px 14px;cursor:pointer;box-shadow:0 6px 0 #000,0 0 26px rgba(255,210,63,.25);transition:transform .1s}
 .card:hover,.card:active{transform:translateY(-4px) rotate(-1deg)}
 .card .ico{font-size:44px;line-height:1.1}.card h3{color:#ffd23f;font-size:19px;margin:6px 0}
 .card p{font-size:14px;color:#d7e6ff;line-height:1.35}.card .key{margin-top:8px;font-size:12px;color:#8be9fd;font-weight:900}
 .card.leg{border-color:#ff2e63;background:linear-gradient(180deg,#4d0a2e,#1c0518)}
-#deathcard{background:#0d0724;border:3px dashed #ffd23f;border-radius:16px;padding:16px 22px;font:700 17px/1.5 "Courier New",monospace;color:#ffe9a8;white-space:pre-line;box-shadow:0 0 30px rgba(0,0,0,.7)}
+#deathcard{background:rgba(15,23,42,.85);border:1px solid #2ee66b;border-radius:16px;padding:18px 26px;font:700 17px/1.55 "Trebuchet MS",Verdana,sans-serif;color:#f1f5f9;text-align:left;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 30px rgba(46,230,107,.28),0 18px 40px rgba(0,0,0,.65);min-width:min(86vw,340px)}
+#deathcard .dc-title{font-size:20px;font-weight:900;letter-spacing:1px;color:#ffd23f;text-align:center;margin-bottom:8px;text-shadow:0 2px 0 #000,0 0 16px rgba(255,210,63,.5)}
+#deathcard .dl{display:inline-block;min-width:96px;color:#38bdf8;font-size:12px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+#deathcard .dv{color:#fff;font-weight:900}#deathcard .dv.hot{color:#ffd23f}#deathcard .dv.code{color:#2ee66b;letter-spacing:1px}
 #joy{position:fixed;z-index:6;width:120px;height:120px;border-radius:50%;border:3px solid rgba(139,233,253,.7);background:rgba(20,10,50,.35);display:none;pointer-events:none}
 #joyknob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,210,63,.9);border:3px solid #000}
 #vig{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
@@ -49,6 +55,7 @@ h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,
  <div class="pill" id="stats"><div id="clock">0:00</div><div>SCORE <b id="score">0</b></div><div style="font-size:13px">☠ <span id="kills">0</span> · <span id="nepa">NEPA in 1:00</span></div></div>
 </div>
 <div id="banner"></div>
+<div id="blackoutpill">⚡ BLACKOUT 20</div>
 <div id="icons"><button class="icobtn" id="mutebtn" title="Mute (M)">🔊</button><button class="icobtn" id="pausebtn" title="Pause (P)">⏸</button><button class="icobtn" id="fsbtn" title="Fullscreen (F)">⛶</button></div>
 <div id="joy"><div id="joyknob"></div></div>
 <div class="overlay" id="startscreen">
@@ -89,10 +96,21 @@ const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const $=id=>document.getElementById(id);
 
 /* audio */
-let AC=null,muted=false,master=null;
-function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);}catch(e){}}
-function tone(f0,f1,dur,type,vol,when=0){if(!AC||muted)return;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);}
-function noiseS(dur,vol,freq=1200,when=0){if(!AC||muted)return;const t=AC.currentTime+when,len=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=AC.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(master);s.start(t);}
+let AC=null,muted=false,master=null,comp=null,voices=0;const MAXVOICES=24;
+function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();
+ master=AC.createGain();master.gain.value=.85;
+ comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=20;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.25;
+ master.connect(comp);comp.connect(AC.destination);
+ if(AC.state==='suspended')AC.resume();}catch(e){}}
+function voiceOK(){return AC&&!muted&&voices<MAXVOICES;}
+function tone(f0,f1,dur,type,vol,when=0){if(!voiceOK())return;voices++;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(master);o.onended=()=>{voices=Math.max(0,voices-1);};o.start(t);o.stop(t+dur+.02);}
+function noiseS(dur,vol,freq=1200,when=0){if(!voiceOK())return;voices++;const t=AC.currentTime+when,len=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=AC.createGain();
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(f);f.connect(g);g.connect(master);s.onended=()=>{voices=Math.max(0,voices-1);};s.start(t);s.stop(t+dur+.02);}
+// gesture unlock: any first tap/key resumes context (mobile Safari/Chrome policy)
+addEventListener('pointerdown',audioInit,{passive:true});addEventListener('touchstart',audioInit,{passive:true});addEventListener('keydown',audioInit);
 let lastShootSnd=0;
 const SFX={
  shoot(){const n=performance.now();if(n-lastShootSnd<70)return;lastShootSnd=n;tone(rand(880,990),220,.09,'square',.045);},
@@ -113,7 +131,7 @@ const ground=document.createElement('canvas');ground.width=ground.height=512;
 (function(){const g=ground.getContext('2d');g.fillStyle='#181129';g.fillRect(0,0,512,512);
  for(let i=0;i<2600;i++){g.fillStyle=`rgba(${irand(32,72)},${irand(26,56)},${irand(58,108)},${rand(.15,.5)})`;g.fillRect(rand(0,512),rand(0,512),rand(1,3),rand(1,3));}
  for(let i=0;i<13;i++){g.strokeStyle='rgba(0,0,0,.20)';g.lineWidth=rand(1,2.5);g.beginPath();let x=rand(0,512),y=rand(0,512);g.moveTo(x,y);for(let j=0;j<5;j++){x+=rand(-46,46);y+=rand(-46,46);g.lineTo(x,y);}g.stroke();}
- g.strokeStyle='rgba(255,210,63,.10)';g.lineWidth=5;g.setLineDash([26,20]);g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();g.setLineDash([]);
+ g.strokeStyle='rgba(255,210,63,.055)';g.lineWidth=4;g.setLineDash([26,20]);g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();g.setLineDash([]);
  for(let i=0;i<10;i++){const x=rand(0,512),y=rand(0,512),r=rand(18,52),gr=g.createRadialGradient(x,y,2,x,y,r),c=['0,229,255','255,46,99','46,230,107','255,159,28'][i%4];gr.addColorStop(0,`rgba(${c},.11)`);gr.addColorStop(.7,`rgba(${c},.04)`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,r,r*.45,rand(0,3),0,TAU);g.fill();}
 })();
 const groundPat=ctx.createPattern(ground,'repeat');
@@ -151,7 +169,7 @@ function reset(){
  banner('SURVIVE THE MARKET!','',1600);
 }
 let bannerT=null;
-function banner(txt,cls='',ms=2200){const b=$('banner');b.textContent=txt;b.className='show '+cls;clearTimeout(bannerT);bannerT=setTimeout(()=>b.className='',ms);}
+function banner(txt,cls='',ms=700){const b=$('banner');b.textContent=txt;b.className='show '+cls;clearTimeout(bannerT);bannerT=setTimeout(()=>b.className='',Math.min(ms,700));} // Astra P0: announcements flash <=0.7s, never occlude combat
 
 const ETYPES={
  tick:{hp:22,sp:118,r:17,dmg:9,xp:1,score:10,name:'Scammer Tick',col:'#7CFC00'},
@@ -445,6 +463,9 @@ function updateHUD(){
  $('kills').textContent=kills;
  $('nepa').textContent=blackout?(generator?'FIND GENERATOR!':'DARKNESS'):('NEPA in '+fmtT(Math.max(0,nextBlackout-time)));
  $('nepa').style.color=blackout?'#ff2e63':'';
+ const bp=$('blackoutpill');
+ if(blackout&&mode==='play'){bp.className='on';bp.textContent='⚡ BLACKOUT '+Math.max(0,Math.ceil(blackoutEnd-time))+(generator?' · FIND GENERATOR':'');}
+ else bp.className='';
 }
 function scoreCode(sc,k,t,lv){
  const s=sc+'|'+k+'|'+t+'|'+lv;let h=0x811c9dc5;
@@ -458,7 +479,13 @@ function gameOver(){
  const best=Math.max(sc,+(localStorage.getItem('wahalaBest')||0));
  localStorage.setItem('wahalaBest',best);
  shareText=`🛺 WAHALA SURVIVORS\nSurvived ${fmtT(t)} · Wave ${wave}\nScore ${sc.toLocaleString()} · Level ${level} · ☠ ${kills}\nDied to: ${diedTo}\nCode: ${deathCode}\nBeat my score 👉 https://georgeonweb3.github.io/wahala-survivors/`;
- $('deathcard').textContent=`🛺 WAHALA SURVIVORS\nSurvived ${fmtT(t)} · Wave ${wave}\nScore ${sc.toLocaleString()} · Level ${level} · ☠ ${kills}\nDied to: ${diedTo}\nBest: ${best.toLocaleString()}\nCode: ${deathCode}`;
+ $('deathcard').innerHTML=`<div class="dc-title">🛺 WAHALA SURVIVORS</div>`
+  +`<div><span class="dl">Survived</span><span class="dv">${fmtT(t)}</span> <span class="dl" style="min-width:52px">Wave</span><span class="dv">${wave}</span></div>`
+  +`<div><span class="dl">Score</span><span class="dv hot">${sc.toLocaleString()}</span></div>`
+  +`<div><span class="dl">Level</span><span class="dv">${level}</span> <span class="dl" style="min-width:52px">Kills</span><span class="dv">☠ ${kills}</span></div>`
+  +`<div><span class="dl">Died to</span><span class="dv">${diedTo}</span></div>`
+  +`<div><span class="dl">Best</span><span class="dv">${best.toLocaleString()}</span></div>`
+  +`<div><span class="dl">Code</span><span class="dv code">${deathCode}</span></div>`;
  $('copymsg').textContent='';
  setTimeout(()=>$('overscreen').classList.remove('hidden'),650);
 }
@@ -468,7 +495,7 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawStall(s){
  ctx.save();ctx.translate(s.x,s.y);if(s.flip)ctx.scale(1,-1);if(s.side)ctx.rotate(s.side>0?Math.PI/2:-Math.PI/2);
  const w=s.side?s.h:s.w,h=s.side?s.w:s.h;
- ctx.fillStyle='rgba(0,0,0,.45)';rr(-w/2+6,-h/2+10,w,h,10);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(8,h/2+8,w*.56,16,0,0,TAU);ctx.fill();rr(-w/2+8,-h/2+12,w,h,10);ctx.fill();
  ctx.fillStyle='#2a1a4a';rr(-w/2,-h/2,w,h,10);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.stroke();
  // striped canopy
  ctx.save();rr(-w/2,-h/2,w,34,10);ctx.clip();
@@ -730,12 +757,7 @@ function render(){
      ctx.beginPath();ctx.arc(e.x+ex+Math.cos(perp)*gap,e.y+ey+Math.sin(perp)*gap,er,0,TAU);
      ctx.arc(e.x+ex-Math.cos(perp)*gap,e.y+ey-Math.sin(perp)*gap,er,0,TAU);ctx.fill();}
    ctx.restore();ctx.shadowBlur=0;
-   // blackout timer bar
-   const remain=clamp((blackoutEnd-time)/20,0,1);
-   ctx.fillStyle='rgba(0,0,0,.7)';rr(W/2-160,64,320,16,8);ctx.fill();
-   ctx.fillStyle='#ff2e63';rr(W/2-157,67,314*remain,10,5);ctx.fill();
-   ctx.fillStyle='#fff';ctx.font='900 14px Verdana';ctx.textAlign='center';
-   ctx.fillText(generator?'⚡ STAND ON GENERATOR 3s = POWER + CLEAR!':'⚡ NEPA BLACKOUT',W/2,58);
+   // Astra P0: countdown lives in HUD pill (DOM), center stays clear during blackout
  }
  if(flashRed>0){ctx.fillStyle=`rgba(255,20,60,${flashRed*.55})`;ctx.fillRect(0,0,W,H);}
  if(whiteFlash>0){ctx.fillStyle=`rgba(255,255,255,${clamp(whiteFlash*1.6,0,.85)})`;ctx.fillRect(0,0,W,H);}
@@ -795,10 +817,11 @@ $('beststart').textContent=(+(localStorage.getItem('wahalaBest')||0)).toLocaleSt
 
 /* loop + test hooks */
 reset();mode='start';updateHUD();
-let lastT=performance.now();
+let lastT=performance.now(),frameMsEMA=16.7,fpsEMA=60;
 function frame(now){
  requestAnimationFrame(frame);
- let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ let rawDt=(now-lastT)/1000;let dt=Math.min(.05,rawDt);lastT=now;
+ if(rawDt>0&&rawDt<.5){frameMsEMA=frameMsEMA*.92+(rawDt*1000)*.08;fpsEMA=fpsEMA*.92+(1/rawDt)*.08;}
  if(mode==='play')update(dt);
  else{time+=dt*.25;for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);}
  render();
@@ -807,8 +830,8 @@ requestAnimationFrame(frame);
 window.render_game_to_text=()=>JSON.stringify({mode,time:+time.toFixed(1),score:Math.floor(score),kills,level,hp:Math.ceil(P.hp),maxhp:P.maxhp,
  player:{x:Math.round(P.x),y:Math.round(P.y)},enemies:enemies.length,coins:coins.length,blackout,nextBlackout:Math.round(nextBlackout),
  generator:generator?{x:Math.round(generator.x),y:Math.round(generator.y)}:null,genProgress:+genProgress.toFixed(2),
- boss:!!bossRef,chest:!!chest,upgrades:{drift:P.drift,sapa:P.sapa,pos:P.pos,genOver:P.genOver,bribe:P.bribe,orbit:P.orbit,chain:P.chain,shots:P.shots},
- choices:currentChoices.map(c=>c.id),deathCode:typeof deathCode!=='undefined'?deathCode:null,diedTo});
+ boss:!!bossRef,chest:!!chest,nearest:(()=>{const e=typeof enemies!=='undefined'&&enemies.length?enemies.reduce((m,e)=>{const d=(e.x-P.x)**2+(e.y-P.y)**2;return d<m.d?{d,e}:m;},{d:1e18,e:null}).e:null;return e?{type:e.type,dx:Math.round(e.x-P.x),dy:Math.round(e.y-P.y),dist:Math.round(Math.hypot(e.x-P.x,e.y-P.y))}:null;})(),upgrades:{drift:P.drift,sapa:P.sapa,pos:P.pos,genOver:P.genOver,bribe:P.bribe,orbit:P.orbit,chain:P.chain,shots:P.shots},
+ choices:currentChoices.map(c=>c.id),deathCode:typeof deathCode!=='undefined'?deathCode:null,diedTo,fps:+fpsEMA.toFixed(1),frameMs:+frameMsEMA.toFixed(2),audio:AC?AC.state:'none',voices});
 window.advanceTime=ms=>{const steps=Math.max(1,Math.round(ms/(1000/60)));for(let i=0;i<steps;i++)update(1/60);render();};
 window.__wahala={
  start:startGame,
@@ -821,6 +844,7 @@ window.__wahala={
  teleportToGenerator(){if(generator){P.x=generator.x;P.y=generator.y;cam.x=P.x;cam.y=P.y;}},
  killPlayer(){diedTo='Oga Rugpull'+(blackout?' (NEPA Blackout)':'');P.hp=0;gameOver();},
  setHP(n){P.hp=n;},
+ audio:()=>({state:AC?AC.state:'none',voices,maxVoices:MAXVOICES,masterGain:master?master.gain.value:null,comp:comp?{threshold:comp.threshold.value,knee:comp.knee.value,ratio:comp.ratio.value,attack:comp.attack.value,release:comp.release.value}:null}),
  state:()=>JSON.parse(window.render_game_to_text())
 };
 </script></body></html>
