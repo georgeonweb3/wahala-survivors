@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="theme-color" content="#141009"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
 <title>Wahala Survivors — NEPA Blackout Lagos</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -46,11 +48,17 @@
   .card .t{font-size:15px;color:#F2C91A;letter-spacing:.4px}
   .card .d{margin-top:3px;font-size:11.5px;color:#cfc7b6;font-family:"Segoe UI",Roboto,system-ui,sans-serif;font-weight:600;line-height:1.35}
   .big{font-size:clamp(40px,13vw,74px);color:#F2C91A;text-shadow:0 4px 0 #6b4a00,0 8px 0 rgba(0,0,0,.5)}
-  #over h2{font-size:clamp(30px,9vw,50px);text-transform:uppercase;letter-spacing:-.5px;color:#e2543c;text-shadow:0 3px 0 #4a1206,0 6px 0 rgba(0,0,0,.5)}
+  #over h2{font-size:clamp(26px,8vw,44px);line-height:1.05;overflow-wrap:anywhere;padding-top:4px;text-transform:uppercase;letter-spacing:-.5px;color:#e2543c;text-shadow:0 3px 0 #4a1206,0 6px 0 rgba(0,0,0,.5)}
   #over.win h2{color:#8fe3b0;text-shadow:0 3px 0 #0c4a28,0 6px 0 rgba(0,0,0,.5)}
   .stats{margin:14px 0 4px;font-size:14px;line-height:1.9;color:#e6dfd0;font-family:"Segoe UI",Roboto,system-ui,sans-serif;font-weight:600}
   .stats b{color:#F2C91A;font-size:19px;font-family:inherit}
   .title{font-size:clamp(17px,5vw,28px);text-transform:uppercase;color:#8fe3b0;margin-bottom:10px;letter-spacing:.8px;line-height:1.1}
+  @media (orientation:landscape) and (max-height:500px){
+    .board{width:min(92vw,640px);max-height:94vh;padding:12px 16px 12px}
+    h1{font-size:clamp(26px,7vh,40px)} .sub{margin:6px 0 2px} .how{margin-top:6px;line-height:1.45}
+    .btn{margin-top:10px;padding:10px} .cards{flex-direction:row} .card{flex:1;flex-direction:column;text-align:center}
+    .big{font-size:clamp(28px,9vh,48px)} #over h2{font-size:clamp(24px,8vh,38px)} .stats{line-height:1.55;margin:8px 0 2px}
+  }
 </style>
 </head>
 <body>
@@ -63,12 +71,13 @@
       <div class="how">
         <b>LEFT THUMB</b> — drive your keke. <b>HORN</b> — blast traffic away.<br/>
         Grab <b>sachet water</b> to heal, <b>naira</b> for score.<br/>
-        Every <b>60 seconds NEPA takes light</b> — find the generator, restore power. Boss danfo at <b>90s</b>.
+        Every <b>60 seconds NEPA takes light</b> — find the generator, restore power. Boss danfo at <b>90s</b>.<br/><b>TAP START</b> (or tap anywhere) to begin. Red ring = enemy, no ring = scenery.
       </div>
+      <div class="how" id="bestLine"></div>
       <button id="btnStart" class="btn">START THE HUSTLE</button>
     </div>
   </div>
-  <button id="btnPause" style="pointer-events:auto;position:fixed;top:68px;left:8px;z-index:9;background:rgba(36,28,16,.85);color:#F2C91A;border:2px solid #F2C91A;border-radius:8px;padding:4px 12px;font-family:inherit;font-size:12px">II PAUSE</button><div id="paused" class="screen hidden"><div class="board"><h1>PAUSED</h1><div class="how">Clock frozen. NEPA dey wait.</div><button id="btnResume" class="btn">RESUME</button></div></div><div id="levelup" class="screen hidden">
+  <button id="btnPause" style="display:none;pointer-events:auto;position:fixed;top:68px;left:8px;z-index:9;background:rgba(36,28,16,.85);color:#F2C91A;border:2px solid #F2C91A;border-radius:8px;padding:4px 12px;font-family:inherit;font-size:12px">II PAUSE</button><div id="paused" class="screen hidden"><div class="board"><h1>PAUSED</h1><div class="how">Clock frozen. NEPA dey wait.</div><button id="btnResume" class="btn">RESUME</button></div></div><div id="levelup" class="screen hidden">
     <div class="board">
       <div class="title" id="lvlTitle">LEVEL UP — CHOOSE WAHALA</div>
       <div class="cards" id="cards"></div>
@@ -78,7 +87,7 @@
     <div class="board">
       <h2 id="overTitle">Wahala</h2>
       <div class="stats" id="overStats"></div>
-      <button id="btnCopy" class="btn" style="background:linear-gradient(180deg,#8fe3b0,#2f9e44);box-shadow:0 6px 0 #14532d">COPY SCORE CODE</button><button id="btnAgain" class="btn">RUN IT BACK</button>
+      <button id="btnCopy" class="btn" style="background:linear-gradient(180deg,#8fe3b0,#2f9e44);box-shadow:0 6px 0 #14532d">COPY SCORE CODE</button><button id="btnAgain" class="btn">RUN AM AGAIN</button>
     </div>
   </div>
 </div>
@@ -101,9 +110,9 @@ const CFG = {
   RUN_TIME: 9999,      // endless survivors; boss at 90s, blackout q60s
   SPAWN_R: 640,        // enemy spawn distance from player
   QUALITY: {
-    high: { dpr: 1.8,  maxPx: 1100000, enemies: 40, parts: 150, props: 1.00, wires: 0.7, pools: 0.7 },
-    med:  { dpr: 1.35, maxPx: 750000, enemies: 30, parts: 90, props: 0.75, wires: 0.4, pools: 0.45 },
-    low:  { dpr: 1.0,  maxPx: 480000,  enemies: 20, parts: 40,  props: 0.45, wires: 0, pools: 0.2 }
+    high: { dpr: 3.0,  maxPx: 1800000, enemies: 40, parts: 150, props: 1.00, wires: 0.7, pools: 0.7 },
+    med:  { dpr: 2.2,  maxPx: 1200000, enemies: 30, parts: 90, props: 0.75, wires: 0.4, pools: 0.45 },
+    low:  { dpr: 1.8,  maxPx: 950000,  enemies: 20, parts: 40,  props: 0.45, wires: 0, pools: 0.2 }
   }
 };
 
@@ -290,8 +299,10 @@ function drawDanfo(g, W, H, boss){
   fillRR(g, -38, 30, 9, 20, 3, '#141517');  fillRR(g, 29, 30, 9, 20, 3, '#141517');
 
   const bg = g.createLinearGradient(-31, 0, 31, 0);
-  bg.addColorStop(0, YELD); bg.addColorStop(.35, YEL); bg.addColorStop(.62, YELL); bg.addColorStop(1, YELD);
+  if (boss){ bg.addColorStop(0, '#c94a12'); bg.addColorStop(.35, '#ff8c1a'); bg.addColorStop(.62, '#ffd23f'); bg.addColorStop(1, '#c94a12'); }
+  else { bg.addColorStop(0, YELD); bg.addColorStop(.35, YEL); bg.addColorStop(.62, YELL); bg.addColorStop(1, YELD); }
   fillRR(g, -31, -56, 62, 112, 10, bg);
+  if (boss){ fillRR(g, -31, -6, 62, 13, 2, '#b81f14'); fillRR(g, -31, 30, 62, 7, 2, '#141517'); }
 
   /* black window bands down both flanks + open door on the right */
   fillRR(g, -31, -40, 9, 76, 3, '#191b19');
@@ -321,10 +332,7 @@ function drawDanfo(g, W, H, boss){
   fillRR(g, -8, 0, 7, 10, 2, '#e0b21e');                   // jerry can
   fillRR(g, -8, 4, 7, 3, 1, '#2b2b2b');
 
-  /* hand-painted route name on the roof (this is how Lagos buses read) */
-  g.save(); g.translate(0, 20); g.rotate(-Math.PI/2);
-  paintText(g, boss ? 'LAST TRIP' : 'YABA - CMS', 0, 0, 12, 'rgba(46,38,10,.55)', 'center', 0.9);
-  g.restore();
+  /* route name drawn screen-aligned in render() so it never reads upside-down */
 
   /* dents, rust, mismatched rear panel, tail lights */
   scuff(g, -30, -50, 60, 100, 18, 'rgba(110,70,4,.35)', 4242, 1);
@@ -359,11 +367,14 @@ function drawOkada(g, W, H, helm){
 /* --------------------------- AREA BOY (swarm) --------------------------- */
 function drawAreaBoy(g, W, H, shirt){
   softShadow(g, 0, 8, 14, 9, .32);
-  fillRR(g, -6, 9, 5, 10, 2, '#23252b'); fillRR(g, 2, 9, 5, 10, 2, '#23252b');
-  fillRR(g, -12, -4, 23, 17, 7, shirt);
-  fillRR(g, -12, -4, 23, 6, 4, 'rgba(0,0,0,.12)');
-  ell(g, 0, -9, 5.4, 5.4, '#6B4A2E');
-  ell(g, 0, -12, 5.8, 3.6, '#C0392B');
+  fillRR(g, -8, 9, 6, 12, 2, '#23252b'); fillRR(g, 3, 9, 6, 12, 2, '#23252b');
+  ell(g, -5, 21, 4, 2.4, '#f2f2e8'); ell(g, 6, 21, 4, 2.4, '#f2f2e8');
+  fillRR(g, -13, -4, 25, 18, 7, shirt);
+  fillRR(g, -13, -4, 25, 6, 4, 'rgba(0,0,0,.16)');
+  fillRR(g, -13, 6, 25, 4, 2, 'rgba(255,255,255,.28)');
+  ell(g, 0, -10, 6.6, 6.6, '#6B4A2E');
+  ell(g, 0, -14, 7, 4.2, '#141517');
+  ell(g, -2.4, -10, 1.1, 1.1, '#fff'); ell(g, 2.4, -10, 1.1, 1.1, '#fff');
   /* jerry can in one hand */
   fillRR(g, 11, -1, 9, 13, 2, '#E0B21E');
   fillRR(g, 11, 3, 9, 3, 1, '#2b2b2b');
@@ -704,8 +715,8 @@ function blockProps(bx, by){
   for (let e = 0; e < 4; e++){
     const ex = edges[e][0] + (r()-.5)*40, ey = edges[e][1] + (r()-.5)*40;
     const roll = r();
-    if (roll < .30){ push('stall', ex, ey, .9 + r()*.35, (r()*4)|0); push('vendor', ex + 30 + r()*10, ey + 26, .95, 0, 1); }
-    else if (roll < .52){ push('umbrella', ex, ey, 1 + r()*.4, (r()*4)|0); push('crates', ex+22, ey+24, .85, 0, 1); push('vendor', ex-26, ey+20, .95, 0, 1); }
+    if (roll < .30){ push('stall', ex, ey, .9 + r()*.35, (r()*4)|0); push('crates', ex + 30 + r()*10, ey + 26, .85, 0, 1); }
+    else if (roll < .52){ push('umbrella', ex, ey, 1 + r()*.4, (r()*4)|0); push('crates', ex+22, ey+24, .85, 0, 1); push('bags', ex-26, ey+20, .85, 0, 1); }
     else if (roll < .62) push('pos', ex, ey, .9 + r()*.2, 0);
     else if (roll < .70) push('suya', ex, ey, .9 + r()*.25, 0);
     else if (roll < .77) push('generator', ex, ey, .9 + r()*.25, 0);
@@ -716,12 +727,12 @@ function blockProps(bx, by){
   /* scatter inside the plot */
   for (let i = 0; i < 18; i++){
     const x = x0 + 24 + r()*(PLOT-60), y = y0 + 30 + r()*(PLOT-60), roll = r();
-    if (roll < .26){ push('umbrella', x, y, .95 + r()*.35, (r()*4)|0); push('crates', x+18, y+22, .8, 0, 1); push('vendor', x-24, y+18, .95, 0, 1); push('bags', x+30, y-14, .8, 0, 1); }
+    if (roll < .26){ push('umbrella', x, y, .95 + r()*.35, (r()*4)|0); push('crates', x+18, y+22, .8, 0, 1); push('chairs', x-24, y+18, .85, (r()*2)|0, 1); push('bags', x+30, y-14, .8, 0, 1); }
     else if (roll < .46) push('chairs', x, y, .85 + r()*.3, (r()*2)|0, 1);
     else if (roll < .64) push('crates', x, y, .85 + r()*.3, 0, 1);
     else if (roll < .76) push('tyre', x, y, .8 + r()*.4, 0, 1);
     else if (roll < .88) push('bags', x, y, .85 + r()*.3, 0, 1);
-    else push('vendor', x, y, .9 + r()*.15, 0, 1);
+    else push('bags', x, y, .9 + r()*.15, 0, 1);
   }
   /* roadside items (on the road shoulder) */
   const shoulderY = y0 - HALF * .55, shoulderX = x0 - HALF * .55;
@@ -731,15 +742,15 @@ function blockProps(bx, by){
   else if (rr2 < .78) push('barrier', x0 + 60 + r()*(PLOT-120), y0 - HALF * .8, .95 + r()*.2, 0);
   else if (rr2 < .92) push('kekestop', shoulderX + 120 + r()*120, shoulderY + 30 + r()*150, .9 + r()*.25, 0);
   else push('marshal', shoulderX + 60 + r()*180, shoulderY + 60 + r()*140, .95 + r()*.2, 0);
-  /* parked danfos along the shoulders + traffic on the road */
-  if (r() < .55) push('parked', x0 - HALF * .55 + (r()-.5)*24, y0 + 70 + r()*(PLOT-140), .9, 0);
-  if (r() < .40) push('parked', x0 + 80 + r()*(PLOT-160), y0 + PLOT - 74 + r()*40, .9, 1);
-  /* people: traders on the kerb, boys on the road */
+  /* roadside furniture only — enemy sprites (danfo/mama/area boy) are NEVER scenery,
+     so a red-ringed live enemy can never be confused with a prop (Astra V3 P1) */
+  if (r() < .55) push('kekestop', x0 - HALF * .55 + (r()-.5)*24, y0 + 70 + r()*(PLOT-140), .85, 0);
+  if (r() < .40) push('barrier', x0 + 80 + r()*(PLOT-160), y0 + PLOT - 74 + r()*40, .9, 0);
   for (let i = 0; i < 3; i++){
     const onRoad = r() < .45;
     const px = onRoad ? x0 - HALF * .45 + (r()-.5)*36 : x0 + 24 + r()*(PLOT-48);
     const py = onRoad ? y0 + 24 + r()*(PLOT-48) : y0 - HALF * .45 + (r()-.5)*36;
-    push(r() < .55 ? 'vendor' : 'ped', px, py, .9 + r()*.2, 0, 1);
+    push(r() < .5 ? 'crates' : 'bags', px, py, .85 + r()*.2, 0, 1);
   }
 
   list = P;
@@ -756,8 +767,8 @@ function bakeSprites(){
   SP.okada     = mkSprite(58, 44, (g,w,h) => drawOkada(g,w,h,'#F2C21A'), 3);
   SP.okada2    = mkSprite(58, 44, (g,w,h) => drawOkada(g,w,h,'#C0392B'), 3);
   SP.okada3    = mkSprite(58, 44, (g,w,h) => drawOkada(g,w,h,'#2b6ea8'), 3);
-  SP.area      = mkSprite(48, 46, (g,w,h) => drawAreaBoy(g,w,h,'#E9E4D6'), 3);
-  SP.area2     = mkSprite(48, 46, (g,w,h) => drawAreaBoy(g,w,h,'#3a6ea8'), 3);
+  SP.area      = mkSprite(52, 50, (g,w,h) => drawAreaBoy(g,w,h,'#d63b21'), 3);
+  SP.area2     = mkSprite(52, 50, (g,w,h) => drawAreaBoy(g,w,h,'#e0447c'), 3);
   SP.mama      = mkSprite(54, 60, drawMama, 3);
 
   const umb = [['#d62b1e','#f6f1e4'],['#1e6fc0','#f6f1e4'],['#2f9e44','#f6f1e4'],['#f2b90c','#d62b1e']];
@@ -795,21 +806,24 @@ const ctx = cv.getContext('2d', { alpha: false, desynchronized: true });
 let CW = 0, CH = 0, SCALE = 1, ZOOM = 1;
 let asphaltPat = null, dirtPat = null;
 
-const Q = { tier: 'med', auto: true, ema: 16, frames: 0, cooldown: 0, lastChange: 0 };
+const Q = { tier: 'med', maxTier: 'med', auto: true, ema: 16, frames: 0, changes: 0, slowRuns: 0, fastRuns: 0, lastChangeAt: 0 };
 
 function resize(){
-  const w = Math.max(320, window.innerWidth), h = Math.max(400, window.innerHeight);
+  const w = Math.max(300, window.innerWidth), h = Math.max(300, window.innerHeight);
   CW = w; CH = h;
   const q = CFG.QUALITY[Q.tier];
   let s = Math.min(window.devicePixelRatio || 1, q.dpr);
   const maxPx = q.maxPx;
   if (w * h * s * s > maxPx) s = Math.sqrt(maxPx / (w * h));
+  if (w * h <= 1300000) s = Math.max(s, Math.min(1, window.devicePixelRatio || 1)); /* never downscale below CSS px on phone/desktop */
   SCALE = s;
   cv.width  = Math.round(w * s);
   cv.height = Math.round(h * s);
   cv.style.width  = w + 'px';
   cv.style.height = h + 'px';
   ZOOM = clamp(Math.sqrt(w * h) / 600, .88, 1.3);
+  if (w > h) ZOOM = clamp(Math.min(ZOOM, h / 430), .72, 1.1);   /* landscape: full-bleed, HUD+horm stay on screen */
+  try{ HORN_BTN.x = CW - 46; HORN_BTN.y = CH - 56; }catch(e){}
   if (typeof hud !== 'undefined' && hud.canvas) resizeHud();
   hud.dirty = true;
 }
@@ -953,9 +967,6 @@ function drawProps(){
           case 'kekestop':  blit(ctx, SP.kekestop, p.x, p.y, 0, p.s); break;
           case 'barrier':   blit(ctx, SP.barrier, p.x, p.y, 0, p.s); break;
           case 'billboard': blit(ctx, SP.billboard[p.v % 5], p.x, p.y, 0, p.s); break;
-          case 'parked':    blit(ctx, SP.danfo, p.x, p.y, 0, p.s * .92, .95); break;
-          case 'vendor':    blit(ctx, SP.mama, p.x, p.y, 0, p.s * .92); break;
-          case 'ped':       blit(ctx, SP.area, p.x, p.y, 0, p.s * .92); break;
         }
       }
     }
@@ -1076,7 +1087,7 @@ function spawnEnemy(type, x, y){
 function spawnBoss(){
   const e = enemySlot();
   e.alive = true; e.type = 4; e.x = player.x + 300; e.y = player.y - 220;
-  e.vx = 0; e.vy = 0; e.hp = e.max = 460; e.r = 46; e.spd = 86; e.dmg = 26;
+  e.vx = 0; e.vy = 0; e.hp = e.max = 460; e.r = 54; e.spd = 86; e.dmg = 26;
   e.t = 0; e.seed = 1; e.cd = 0; e.lastWave = 0; e.hurt = 0; e.ang = 0; e.spr = SP.danfoBoss;
   G.boss = e; G.bossSpawned = true;
 }
@@ -1217,7 +1228,7 @@ function killEnemy(e){
   if (roll < .58) dropPickup(e.x, e.y, 0);
   else if (roll < .70) dropPickup(e.x, e.y, 1);
   else if (roll < .78) dropPickup(e.x, e.y, 2);
-  while (G.xp >= G.xpNext) levelUp();
+  if (G.state === 'play' && G.xp >= G.xpNext) levelUp();
 }
 
 /* ------------------------------- spawning ------------------------------- */
@@ -1306,8 +1317,10 @@ function renderHud(){
   paintText(g, Math.ceil(player.hp) + '/' + G.maxHp, lx + bw * .50, ly + 26, 12, '#f6efe0', 'left', .3);
   paintText(g, 'GEAR', lx + 12, ly + 45, 9.5, '#8fe3b0', 'left', .3);
   paintText(g, String(G.level), lx + 50, ly + 45, 14, '#f6efe0', 'left', .4);
-  paintText(g, 'LV', lx + bw - 62, ly + 45, 9.5, '#8fe3b0', 'left', .3);
-  paintText(g, Math.floor(G.xp) + '/' + G.xpNext, lx + bw - 38, ly + 45, 11, '#f6efe0', 'left', .3);
+  const fmtN = v => v >= 10000 ? Math.floor(v/1000) + 'k' : String(Math.floor(v));
+  const xpTxt = fmtN(G.xp) + '/' + fmtN(G.xpNext);
+  const xpW = paintText(g, xpTxt, lx + bw - 12, ly + 45, xpTxt.length > 8 ? 9.5 : 11, '#f6efe0', 'right', .3);
+  paintText(g, 'LV', lx + bw - 18 - xpW, ly + 45, 9.5, '#8fe3b0', 'right', .3);
 
   /* ---- right: naira + clock + nepa ---- */
   const rx = CW - bw - 6, ry = 6;
@@ -1325,7 +1338,7 @@ function renderHud(){
   paintText(g, 'WAHALA ' + G.kills, rx + bw - 12, ry + 36, 10, '#8fe3b0', 'right', .3);
   ell(g, rx + 16, ry + 50, 5.4, 6.4, '#4c4739');
   ell(g, rx + 16, ry + 48.5, 4.2, 4.6, '#2e2a22');
-  paintText(g, (G.blackout ? 'BLACKOUT ' : 'NEPA ') + lm + ':' + (ls < 10 ? '0' : '') + ls, rx + 26, ry + 50, 11.5, '#f2c91a', 'left', .3);
+  paintText(g, G.blackout ? ('BLACKOUT ' + lm + ':' + (ls < 10 ? '0' : '') + ls) : (left > 15 ? 'LIGHT DEY' : ('NEPA IN ' + lm + ':' + (ls < 10 ? '0' : '') + ls)), rx + 26, ry + 50, 11.5, '#f2c91a', 'left', .3);
 
   hud.dirty = false;
 }
@@ -1399,7 +1412,7 @@ const UPGRADES = [
   { id:'drift', t:'DANFO DRIFT', d:'Speed +20%, fiery drift trail.', i:'🔥' }
 ];
 function levelUp(){
-  G.level++; G.xpNext = Math.round(G.xpNext * 1.45); G.xp -= 0;
+  G.xp = Math.max(0, G.xp - G.xpNext); G.level++; G.xpNext = Math.round(G.xpNext * 1.45);
   G.state = 'levelup';
   const el = document.getElementById('cards');
   el.innerHTML = '';
@@ -1412,7 +1425,7 @@ function levelUp(){
     el.appendChild(d);
   });
   document.getElementById('lvlTitle').textContent = 'GEAR ' + G.level + ' — CHOOSE WAHALA';
-  document.getElementById('levelup').classList.remove('hidden');
+  document.getElementById('levelup').classList.remove('hidden'); syncPauseBtn();
 }
 function applyUpgrade(u){
   if (u.id === 'range')  G.hornR *= 1.3;
@@ -1424,23 +1437,29 @@ function applyUpgrade(u){
   if (u.id === 'naira')  G.nairaMul = (G.nairaMul || 1) * 1.4;
   if (u.id==='sapa') G.sapa=true; if(u.id==='pos') G.posShock=true; if(u.id==='bribe') G.bribe=30; if(u.id==='drift'){G.drift=true;G.speedMul*=1.2;}
   document.getElementById('levelup').classList.add('hidden');
-  G.state = 'play';
+  G.state = 'play'; syncPauseBtn();
   hud.dirty = true;
+  if (G.xp >= G.xpNext) levelUp();   /* chained level only after a pick */
 }
 function endRun(win, reason){
   if (G.state === 'over') return;
-  G.state = 'over';
+  G.state = 'over'; syncPauseBtn();
   document.getElementById('over').classList.remove('hidden');
   document.getElementById('over').classList.toggle('win', win);
   document.getElementById('overTitle').textContent = win ? 'POWER RESTORED' : 'WAHALA DON WIN';
   G.score = G.naira + G.kills*10 + Math.floor(G.time)*5 + G.level*100;
   const raw = G.score+'-'+G.kills+'-'+Math.floor(G.time)+'-'+G.level; let h=0; for(const c of raw) h=(h*31+c.charCodeAt(0))>>>0;
   G.deathCode = 'WS-'+G.score.toString(36).toUpperCase()+'-'+G.kills.toString(36).toUpperCase()+'-'+Math.floor(G.time).toString(36).toUpperCase()+'-'+h.toString(36).toUpperCase();
+  let bestHtml = '';
+  try{ const prev = +localStorage.getItem('wahalaBest') || 0;
+    if (G.score > prev){ localStorage.setItem('wahalaBest', G.score); bestHtml = '<div style="color:#ffd23f">NEW BEST!</div>'; }
+    else if (prev) bestHtml = '<div>Best <b>' + prev + '</b></div>'; }catch(e){}
   const mm=Math.floor(G.time/60), ss2=Math.floor(G.time%60);
   document.getElementById('overStats').innerHTML =
     '<div>Survived <b>'+mm+':'+(ss2<10?'0':'')+ss2+'</b> · Score <b>'+G.score+'</b></div>' +
     '<div>Kills <b>'+G.kills+'</b> · Gear <b>'+G.level+'</b> · ₦ <b>'+G.naira+'</b></div>' +
-    '<div>'+reason+'</div><div style="margin-top:8px;color:#8fe3b0">CODE: <b>'+G.deathCode+'</b></div>';
+    '<div>'+reason+'</div>' + bestHtml +
+    '<div style="margin-top:8px;color:#8fe3b0">CODE: <b>'+G.deathCode+'</b></div>';
 }
 
 /* ==========================================================================
@@ -1495,7 +1514,6 @@ function step(dt){
   if (!G.bossSpawned && G.time >= G.nextBoss){
     spawnBoss(); G.banner='⚠ OGA RUGPULL DON COME!'; G.bannerT=.7; cam.shakeT=.5; beep(65,.6,'sawtooth',.1,40);
   }
-  if (G.boss && G.boss.alive) G.boss.t += 0;
   G.flash = Math.max(0, G.flash - dt * 1.8);
 
   /* HUD dirtiness */
@@ -1530,15 +1548,27 @@ function render(){
   if (!DBGF.noEnemies) for (let i = 0; i < enemies.length; i++){
     const e = enemies[i]; if (!e.alive) continue;
     const rot = e.ang + Math.PI/2;
-    const esc = e.type===4?1.25:e.type===3?1.18:e.type===2?1.45:1.5; blit(ctx, e.spr, e.x, e.y, rot, esc);
+    const esc = e.type===4?1.55:e.type===3?1.18:e.type===2?1.45:1.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.38)';
+    ctx.beginPath(); ctx.ellipse(e.x + 4, e.y + e.r*.72, e.r + 8, (e.r + 8)*.42, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = e.type===4 ? '#ff2a1e' : 'rgba(255,42,30,.92)';
+    ctx.lineWidth = e.type===4 ? 5 : 3.5;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r*.55, e.r + 9, (e.r + 9)*.5, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+    blit(ctx, e.spr, e.x, e.y, rot, esc);
+    if (e.type === 3 || e.type === 4)
+      paintText(ctx, e.type===4 ? 'LAST TRIP' : 'YABA - CMS', e.x, e.y + 18, e.type===4 ? 15 : 11, e.type===4 ? '#7d1208' : 'rgba(46,38,10,.75)', 'center', .5);
     if (e.hurt > 0){
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55;
       blit(ctx, e.spr, e.x, e.y, rot, esc); ctx.restore();
     }
     if (e.type === 4){
-      const k = e.hp / e.max;
-      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(e.x - 30, e.y - 46, 60, 6);
-      ctx.fillStyle = '#e2543c'; ctx.fillRect(e.x - 29, e.y - 45, 58 * k, 4);
+      const k = clamp(e.hp / e.max, 0, 1);
+      paintText(ctx, 'OGA RUGPULL', e.x, e.y - 104, 14, '#ffd23f', 'center', .5);
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(e.x - 58, e.y - 94, 116, 11);
+      ctx.fillStyle = '#e2543c'; ctx.fillRect(e.x - 56, e.y - 92, 112 * k, 7);
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.strokeRect(e.x - 58, e.y - 94, 116, 11);
     }
   }
   /* player */
@@ -1576,7 +1606,7 @@ function render(){
 
   if (G.gen){ blit(ctx, SP.generator, G.gen.x, G.gen.y, 0, 1.7);
     ctx.save(); ctx.strokeStyle='#ffd23f'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(G.gen.x,G.gen.y,54,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,G.genProg/3)); ctx.stroke();
-    ctx.fillStyle='#ffd23f'; ctx.font='bold 15px Arial'; ctx.textAlign='center'; ctx.fillText('GEN — STAND HERE',G.gen.x,G.gen.y-52); ctx.restore(); }
+    ctx.fillStyle='#ffd23f'; ctx.font='bold 15px Arial'; ctx.textAlign='center'; const gvx=clamp(G.gen.x,cam.x-CW/(2*ZOOM)+78,cam.x+CW/(2*ZOOM)-78); ctx.fillText('GEN — STAND HERE',gvx,G.gen.y-52); ctx.restore(); }
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if (G.blackout){
     ctx.fillStyle='rgba(2,2,12,.86)'; ctx.fillRect(0,0,CW,CH);
@@ -1597,8 +1627,9 @@ function render(){
   if (G.blackout || (G.nextBlackout-G.time<5 && G.nextBlackout>G.time)){
     const txt=G.blackout?('⚡ BLACKOUT '+Math.ceil(G.blackoutEnd-G.time)+' · FIND GENERATOR'):('⚠ NEPA IN '+Math.ceil(G.nextBlackout-G.time));
     ctx.save(); ctx.font='bold 13px Arial'; const tw=ctx.measureText(txt).width+28;
-    ctx.fillStyle='rgba(30,8,4,.88)'; rrect(ctx,(CW-tw)/2,66,tw,26,13); ctx.fill();
-    ctx.strokeStyle='#ffcf3f'; ctx.lineWidth=2; ctx.stroke(); ctx.fillStyle='#ffd23f'; ctx.textAlign='center'; ctx.fillText(txt,CW/2,83); ctx.restore();
+    const pillY = CW < 430 ? 102 : 66;
+    ctx.fillStyle='rgba(30,8,4,.88)'; rrect(ctx,(CW-tw)/2,pillY,tw,26,13); ctx.fill();
+    ctx.strokeStyle='#ffcf3f'; ctx.lineWidth=2; ctx.stroke(); ctx.fillStyle='#ffd23f'; ctx.textAlign='center'; ctx.fillText(txt,CW/2,pillY+17); ctx.restore();
   }
   if (G.bannerT>0){ ctx.save(); ctx.globalAlpha=Math.min(1,G.bannerT/.35); ctx.fillStyle='#ffd23f';
     ctx.font='900 '+Math.min(30,CW/13)+'px Arial'; ctx.textAlign='center';
@@ -1626,20 +1657,29 @@ function render(){
 }
 
 /* ------------------------- quality auto-degrade -------------------------- */
+const TIER_RANK = { low: 0, med: 1, high: 2 };
 function setTier(t){
-  if (Q.tier === t) return;
-  Q.tier = t; Q.changes = (Q.changes || 0) + 1; resize(); hud.dirty = true; propCache.clear();
+  if (Q.tier === t) return false;
+  if (TIER_RANK[t] > TIER_RANK[Q.maxTier]) return false;   /* never promote past boot class */
+  Q.tier = t; Q.changes++; Q.lastChangeAt = performance.now();
+  Q.slowRuns = 0; Q.fastRuns = 0;
+  resize(); hud.dirty = true; propCache.clear();
+  return true;
 }
 function perfTrack(ms, interval){
   Q.ema = Q.ema * .9 + ms * .1;
   fps = fps * .92 + (1000 / Math.max(1, interval||ms)) * .08;
-  if (++Q.frames >= 20){
-    Q.frames = 0;
-    if (Q.auto && (Q.changes || 0) < 4){
-      if ((Q.ema > 21.5 || fps < 30) && Q.tier !== 'low') setTier(Q.tier === 'high' ? 'med' : 'low');
-      else if (Q.ema < 13 && Q.tier === 'low' && Q.ema < 13) setTier('med');
-    }
-  }
+  if (++Q.frames < 30) return;
+  Q.frames = 0;
+  if (!Q.auto || G.state !== 'play') return;               /* menu is cheap: never classify on it */
+  if (performance.now() - Q.lastChangeAt < 4000) return;   /* settle after a change, no pulse */
+  if (fps < 45 && Q.tier !== 'low'){
+    Q.fastRuns = 0;
+    if (++Q.slowRuns >= 3) setTier(Q.tier === 'high' ? 'med' : 'low');  /* sustained slow only */
+  } else if (fps > 58 && TIER_RANK[Q.tier] < TIER_RANK[Q.maxTier]){
+    Q.slowRuns = 0;
+    if (++Q.fastRuns >= 20) setTier(Q.tier === 'low' ? 'med' : 'high'); /* rare, long-cooldown upgrade */
+  } else { Q.slowRuns = 0; Q.fastRuns = 0; }
 }
 
 /* ------------------------------ debug HUD ------------------------------- */
@@ -1678,11 +1718,16 @@ function startGame(){
   document.getElementById('start').classList.add('hidden');
   document.getElementById('over').classList.add('hidden');
   document.getElementById('levelup').classList.add('hidden');
-  hud.dirty = true;
+  hud.dirty = true; syncPauseBtn();
   audioOn();
 }
 document.getElementById('btnStart').onclick = startGame;
+document.getElementById('start').addEventListener('click', function(){ if (G.state === 'menu') startGame(); });
 document.getElementById('btnAgain').onclick = startGame;
+function syncPauseBtn(){
+  document.getElementById('btnPause').style.display =
+    (G.state === 'play' || G.state === 'pause') ? '' : 'none';
+}
 function togglePause(){ if(G.state==='play'){G.state='pause';document.getElementById('paused').classList.remove('hidden');}
   else if(G.state==='pause'){G.state='play';document.getElementById('paused').classList.add('hidden');} }
 document.getElementById('btnPause').onclick=togglePause;
@@ -1791,9 +1836,13 @@ function boot(){
   if (cores <= 4 || mem <= 2) Q.tier = 'low';
   else if (cores >= 8 && mem >= 6) Q.tier = 'high';
   else Q.tier = 'med';
+  Q.maxTier = Q.tier; Q.lastChangeAt = performance.now();
+  try{ const b = +localStorage.getItem('wahalaBest') || 0;
+    if (b) document.getElementById('bestLine').textContent = 'BEST SCORE: ' + b; }catch(e){}
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0)
+    navigator.serviceWorker.register('sw.js').catch(function(){});
   initHud();
   resize();
-  HORN_BTN.x = CW - 46; HORN_BTN.y = CH - 72;
 
   /* cheap CSS vignette + damage flash (compositor, not canvas fill) */
   const vig = document.createElement('div');
@@ -1818,19 +1867,18 @@ function boot(){
       let pa = 0; for (let i = 0; i < parts.length; i++) if (parts[i].a) pa++;
       return { fps: fps, ema: Q.ema, tier: Q.tier, scale: SCALE, zoom: ZOOM,
                enemies: live, parts: pa, w: CW, h: CH, dpr: window.devicePixelRatio,
-               canvasW: cv.width, canvasH: cv.height, state: G.state, hp: player.hp,
+               canvasW: cv.width, canvasH: cv.height, state: G.state, hp: player.hp, maxTier: Q.maxTier, tierChanges: Q.changes,
                draws: drawCalls };
     },
     start: startGame,
     state: function(){ let live=0; for(const e of enemies) if(e.alive) live++;
-      return {version:'3.0',state:G.state,time:+G.time.toFixed(2),hp:Math.ceil(player.hp),kills:G.kills,level:G.level,naira:G.naira,score:G.score,blackout:G.blackout,nextBlackout:G.nextBlackout,boss:!!(G.boss&&G.boss.alive),enemies:live,lastHurt:G.lastHurt,deathCode:G.deathCode,gen:!!G.gen,genProg:+G.genProg.toFixed(2),fps:+fps.toFixed(1),frameMs:+Q.ema.toFixed(2),tier:Q.tier,zoom:+ZOOM.toFixed(2),scale:+SCALE.toFixed(2),audio:actx?actx.state:'none',voices}; },
+      return {version:'3.1',state:G.state,time:+G.time.toFixed(2),hp:Math.ceil(player.hp),kills:G.kills,level:G.level,naira:G.naira,score:G.score,blackout:G.blackout,nextBlackout:G.nextBlackout,boss:!!(G.boss&&G.boss.alive),enemies:live,lastHurt:G.lastHurt,deathCode:G.deathCode,gen:!!G.gen,genProg:+G.genProg.toFixed(2),fps:+fps.toFixed(1),frameMs:+Q.ema.toFixed(2),tier:Q.tier,zoom:+ZOOM.toFixed(2),scale:+SCALE.toFixed(2),audio:actx?actx.state:'none',voices}; },
     levelUp: function(){ levelUp(); },
     endRun: function(w, why){ endRun(w, why || 'THE TRAFFIC GOT YOU'); },
     setEnemyCount: function(n){ for (let i = 0; i < enemies.length; i++) enemies[i].alive = false;
       for (let i = 0; i < n; i++){ const a = Math.random()*TAU, d = 200 + Math.random()*260;
         spawnEnemy(i % 4 === 3 ? 3 : i % 3, player.x + Math.cos(a)*d, player.y + Math.sin(a)*d); } },
     bench: function(n){
-      n = n || 30;
       n = n || 30;
       const t0 = performance.now();
       for (let i = 0; i < n; i++){ render(); ctx.getImageData(0, 0, 1, 1); }
@@ -1848,8 +1896,8 @@ function boot(){
     if (dt <= 0) dt = 1/60;
     acc += dt;
     let steps = 0;
-    while (acc >= FIXED && steps < 4){ step(FIXED); acc -= FIXED; steps++; }
-    if (steps === 4) acc = 0;
+    while (acc >= FIXED && steps < 8){ step(FIXED); acc -= FIXED; steps++; }
+    if (steps === 8) acc = Math.min(acc, FIXED);   /* drop at most one step: no slow-motion drift */
     if (SHEET) drawSpriteSheet(); else render();
     if (DEBUG) drawDebug();
     if (window.__flash) window.__flash.style.opacity = G.flash.toFixed(2);
