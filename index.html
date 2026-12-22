@@ -35,10 +35,10 @@ h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,
 #blackoutpill.on{display:block;animation:nepapulse .8s ease-in-out infinite alternate}
 @keyframes nepapulse{from{box-shadow:0 0 8px rgba(255,46,99,.35)}to{box-shadow:0 0 24px rgba(255,46,99,.9)}}
 #cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:760px}
-.card{width:210px;max-width:82vw;background:linear-gradient(180deg,#241055,#12082e);border:3px solid #ffd23f;border-radius:18px;padding:16px 14px;cursor:pointer;box-shadow:0 6px 0 #000,0 0 26px rgba(255,210,63,.25);transition:transform .1s}
+.card{width:210px;max-width:82vw;background:linear-gradient(180deg,#1a0b45,#0b0524);border:3px solid #ffd23f;border-radius:18px;padding:16px 14px;cursor:pointer;box-shadow:0 6px 0 #000,0 0 26px rgba(255,210,63,.25);transition:transform .1s}
 .card:hover,.card:active{transform:translateY(-4px) rotate(-1deg)}
 .card .ico{font-size:44px;line-height:1.1}.card h3{color:#ffd23f;font-size:19px;margin:6px 0}
-.card p{font-size:14px;color:#d7e6ff;line-height:1.35}.card .key{margin-top:8px;font-size:12px;color:#8be9fd;font-weight:900}
+.card p{font-size:15px;color:#eef5ff;line-height:1.45;font-weight:600}.card .key{margin-top:8px;font-size:12px;color:#8be9fd;font-weight:900}
 .card.leg{border-color:#ff2e63;background:linear-gradient(180deg,#4d0a2e,#1c0518)}
 #deathcard{background:rgba(15,23,42,.85);border:1px solid #2ee66b;border-radius:16px;padding:18px 26px;font:700 17px/1.55 "Trebuchet MS",Verdana,sans-serif;color:#f1f5f9;text-align:left;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 30px rgba(46,230,107,.28),0 18px 40px rgba(0,0,0,.65);min-width:min(86vw,340px)}
 #deathcard .dc-title{font-size:20px;font-weight:900;letter-spacing:1px;color:#ffd23f;text-align:center;margin-bottom:8px;text-shadow:0 2px 0 #000,0 0 16px rgba(255,210,63,.5)}
@@ -64,7 +64,7 @@ h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,
  <button class="btn" id="startbtn">▶ START ENGINE</button>
  <div class="small">🕹 Drag / WASD to move · 1/2/3 pick upgrade · P pause · F fullscreen · M mute<br>Best: <span id="beststart">0</span> · by @buildingwg / Alpha Toolkit</div>
 </div>
-<div class="overlay hidden" id="levelscreen" style="background:rgba(3,2,12,.72)">
+<div class="overlay hidden" id="levelscreen" style="background:rgba(3,2,12,.82)">
  <div style="font-size:clamp(28px,7vw,46px);font-weight:900;color:#2ee66b;text-shadow:0 3px 0 #000,0 0 30px rgba(46,230,107,.8)" id="leveltitle">LEVEL UP!</div>
  <div id="cards"></div>
 </div>
@@ -84,13 +84,13 @@ h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,
 </div>
 <script>
 "use strict";
-/* WAHALA SURVIVORS V2 — Astra spec. Vanilla Canvas2D+WebAudio, zero assets.
+/* WAHALA SURVIVORS V2.2 — Astra spec + evidence-parity fixes. Vanilla Canvas2D+WebAudio, zero assets.
    Score code FNV-1a checksum over score/kills/time/level for contest verification. */
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';}
 addEventListener('resize',resize);resize();
-const ARENA=2600,TAU=Math.PI*2;
+const ARENA=2600,TAU=Math.PI*2,VERSION='2.2';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a),irand=(a,b)=>Math.floor(rand(a,b+1));
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const $=id=>document.getElementById(id);
@@ -136,7 +136,8 @@ const ground=document.createElement('canvas');ground.width=ground.height=512;
 })();
 const groundPat=ctx.createPattern(ground,'repeat');
 const decal=document.createElement('canvas');decal.width=decal.height=ARENA/2;const dctx=decal.getContext('2d');
-function splat(x,y,color,r){dctx.save();dctx.translate(x/2,y/2);dctx.fillStyle=color;for(let i=0;i<9;i++){const a=rand(0,TAU),d=rand(0,r)/2;dctx.globalAlpha=rand(.16,.38);dctx.beginPath();dctx.ellipse(Math.cos(a)*d,Math.sin(a)*d,rand(2,r*.4),rand(1.5,r*.26),a,0,TAU);dctx.fill();}dctx.restore();dctx.globalAlpha=1;}
+let splatCount=0;
+function splat(x,y,color,r){if(++splatCount%400===0){dctx.save();dctx.globalCompositeOperation='destination-out';dctx.fillStyle='rgba(0,0,0,.10)';dctx.fillRect(0,0,decal.width,decal.height);dctx.restore();}dctx.save();dctx.translate(x/2,y/2);dctx.fillStyle=color;for(let i=0;i<9;i++){const a=rand(0,TAU),d=rand(0,r)/2;dctx.globalAlpha=rand(.16,.38);dctx.beginPath();dctx.ellipse(Math.cos(a)*d,Math.sin(a)*d,rand(2,r*.4),rand(1.5,r*.26),a,0,TAU);dctx.fill();}dctx.restore();dctx.globalAlpha=1;}
 
 const STALLS=[],PROPS=[];
 (function(){const names=['SUYA','JOLLOF','PHONES','WIGS','AKARA','DATA','SHOES','PEPPER','GEN FIX','POS HERE','CHARGER','TOMATO'];const cols=['#ff2e63','#ff9f1c','#2ee66b','#00b4d8','#b388ff','#ffd23f'];
@@ -151,7 +152,7 @@ const STALLS=[],PROPS=[];
 let mode='start'; // start|play|level|over|pause
 let P,enemies,bullets,coins,parts,dmgs,trails,chest,generator,bossRef;
 let time,kills,score,level,xp,xpNext,spawnT,bossT,wave,shakeX,shakeY,shakeMag,hitstop,lastHitstop,flashRed,whiteFlash,combo,comboT;
-let blackout,nextBlackout,blackoutEnd,warned,genProgress,diedTo,deathCode,shareText;
+let blackout,nextBlackout,blackoutEnd,warned,genProgress,diedTo,lastHurt,deathCode,shareText;
 let cam={x:ARENA/2,y:ARENA/2};
 const keys={};let joyVec={x:0,y:0,active:false};
 function reset(){
@@ -159,9 +160,9 @@ function reset(){
     dmg:16,rate:3.2,shots:1,orbit:0,orbitA:0,chain:0,magnet:130,crit:.12,
     drift:0,sapa:0,pos:0,posT:0,genOver:0,bribe:0,bribeT:30,stillT:0,overCharge:0};
  enemies=[];bullets=[];coins=[];parts=[];dmgs=[];trails=[];chest=null;generator=null;bossRef=null;
- time=0;kills=0;score=0;level=1;xp=0;xpNext=6;spawnT=0;bossT=75;wave=1;
+ time=0;kills=0;score=0;level=1;xp=0;xpNext=6;spawnT=0;bossT=90;wave=1; // first boss 90s: after blackout#1 (60-80s) teaches mechanic
  shakeX=shakeY=shakeMag=0;hitstop=0;lastHitstop=0;flashRed=0;whiteFlash=0;combo=0;comboT=0;
- blackout=false;nextBlackout=60;blackoutEnd=0;warned=false;genProgress=0;diedTo='the swarm';
+ blackout=false;nextBlackout=60;blackoutEnd=0;warned=false;genProgress=0;diedTo='the swarm';lastHurt='the swarm';splatCount=0;
  dctx.clearRect(0,0,decal.width,decal.height);
  cam.x=P.x;cam.y=P.y;
  // opening swarm: immediate action
@@ -178,13 +179,13 @@ const ETYPES={
  boss:{hp:2600,sp:62,r:64,dmg:30,xp:40,score:500,name:'Oga Rugpull',col:'#ff2e63'}
 };
 function spawnEnemy(type,ang,dist){
- if(enemies.length>230)return null;
+ if(enemies.length>160)return null; // perf guard: >>blackout density (~37 telemetry), bounds separation O(n^2) late game
  const a=ang!==undefined?ang:rand(0,TAU),d=dist!==undefined?dist:Math.max(W,H)*.62+rand(60,220);
  const x=clamp(P.x+Math.cos(a)*d,60,ARENA-60),y=clamp(P.y+Math.sin(a)*d,60,ARENA-60);
  const base=ETYPES[type],scale=1+time/150+(wave-1)*.18;
  const e={type,x,y,vx:0,vy:0,kx:0,ky:0,r:base.r,hp:base.hp*scale,maxhp:base.hp*scale,sp:base.sp*rand(.85,1.15)*(1+Math.min(.5,time/600)),
    dmg:base.dmg,xp:base.xp,score:base.score,name:base.name,flash:0,seed:rand(0,100),phase:rand(0,TAU),state:'chase',stateT:rand(1.5,3),touchT:0,seg:[]};
- if(type==='boss'){e.hp=e.maxhp=base.hp*(1+(wave-1)*.8);for(let i=0;i<7;i++)e.seg.push({x,y});bossRef=e;}
+ if(type==='boss'){e.hp=e.maxhp=base.hp*(1+(wave-1)*.8);e.segT=0;bossRef=e;}
  enemies.push(e);return e;
 }
 function spawnTick(dt){
@@ -225,7 +226,8 @@ function killEnemy(e){
 }
 function hurtPlayer(dmg,src){
  if(P.invuln>0||mode!=='play')return;
- P.hp-=dmg;P.invuln=.55;flashRed=.35;shake(13,P.x+rand(-40,40),P.y+rand(-40,40));SFX.hurt();
+ dmg*=time<30?.55:time<45?.8:1; // early ramp: first-time human reaches blackout#1, density unchanged
+ P.hp-=dmg;P.invuln=.65;lastHurt=src;flashRed=.35;shake(13,P.x+rand(-40,40),P.y+rand(-40,40));SFX.hurt();
  burst(P.x,P.y,'#ff2e63',16,300,.5,5);diedTo=src+(blackout?' (NEPA Blackout)':'');
  if(P.hp<=0){P.hp=0;gameOver();}
 }
@@ -243,7 +245,7 @@ let pendingLevels=0;
 /* upgrades */
 const UPS=[
  {id:'dmg',ico:'🔫',name:'Heavy Suya Rounds',desc:'+35% bullet damage. Ticks go hear am.',apply:()=>P.dmg*=1.35},
- {id:'rate',ico:'⚡',name:'Generator Fire Rate',desc:'+28% fire rate. No NEPA fit stop you.',apply:()=>P.rate*=1.28},
+ {id:'rate',ico:'⚡',name:'Generator Fire Rate',desc:'+28% fire rate. NEPA no fit stop you.',apply:()=>P.rate*=1.28},
  {id:'shots',ico:'🎯',name:'Multishot +1',desc:'One extra bullet every volley.',apply:()=>P.shots++},
  {id:'orbit',ico:'🛡',name:'Orbit Shield',desc:'+1 spinning shield blade around your keke.',apply:()=>P.orbit++},
  {id:'chain',ico:'🌩',name:'Lightning Chain',desc:'Hits arc to +1 nearby enemy.',apply:()=>P.chain++},
@@ -418,7 +420,7 @@ function update(dt){
    if(e.type==='boss'){
      e.stateT-=dt;
      // segment trail
-     e.seg.unshift({x:e.x,y:e.y});if(e.seg.length>46)e.seg.pop();
+     e.segT=(e.segT||0)-dt;if(e.segT<=0){e.segT=.12;e.seg.unshift({x:e.x,y:e.y});if(e.seg.length>40)e.seg.pop();}
      if(e.state==='chase'&&e.stateT<=0){e.state=Math.random()<.55?'laser':'spin';e.stateT=e.state==='laser'?2.6:2.2;e.laserA=Math.atan2(dy,dx);SFX.charge();banner(e.state==='laser'?'📉 CANDLESTICK LASERS!':'🌀 OGA DEY SPIN!','warn',1300);}
      else if(e.state==='laser'){sp=e.sp*.35;e.laserA+=dt*.85;
        for(let i=0;i<4;i++){const la=e.laserA+i*Math.PI/2;const px=P.x-e.x,py=P.y-e.y;const proj=px*Math.cos(la)+py*Math.sin(la);const perp=Math.abs(-px*Math.sin(la)+py*Math.cos(la));
@@ -446,13 +448,15 @@ function update(dt){
  coins=coins.filter(c=>!c.got);
 
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.001,dt);p.vy*=Math.pow(.001,dt);p.life-=dt;}
- parts=parts.filter(p=>p.life>0);
+ parts=parts.filter(p=>p.life>0);if(parts.length>650)parts.splice(0,parts.length-650); // hard cap incl thruster/trail pushes
+ if(trails.length>220)trails.splice(0,trails.length-220);
+ if(bullets.length>400)bullets.splice(0,bullets.length-400);
  for(const d of dmgs){d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=260*dt;d.life-=dt;}
  dmgs=dmgs.filter(d=>d.life>0);
  updateHUD();
 }
 const bolts=[];
-function lightning(x1,y1,x2,y2){bolts.push({x1,y1,x2,y2,life:.16,seed:rand(0,9)});SFX.hit();}
+function lightning(x1,y1,x2,y2){if(bolts.length>60)bolts.shift();bolts.push({x1,y1,x2,y2,life:.16,seed:rand(0,9)});SFX.hit();}
 function updateHUD(){
  $('hpfill').style.width=clamp(P.hp/P.maxhp*100,0,100)+'%';
  $('hpnum').textContent=Math.ceil(P.hp)+'/'+P.maxhp;
@@ -625,7 +629,7 @@ function drawBoss(e){
    ctx.strokeStyle=i%2?'#2ee66b':'#ff2e63';ctx.lineWidth=7;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;
    ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*50,e.y+Math.sin(a)*50);ctx.lineTo(e.x+Math.cos(a)*620,e.y+Math.sin(a)*620);ctx.stroke();ctx.restore();}}
  // segments (danfo cars trailing)
- for(let i=e.seg.length-1;i>=0;i-=6){const s=e.seg[i],t=i/e.seg.length;
+ for(let i=e.seg.length-1;i>=0;i-=4){const s=e.seg[i],t=i/Math.max(1,e.seg.length);
    ctx.save();ctx.translate(s.x,s.y);ctx.rotate((e.angle||0)+Math.sin(time*3+i)*.2);
    const w=74-t*30,h=52-t*18;
    ctx.fillStyle=e.flash>0?'#fff':(i%12?'#ffb300':'#2ee66b');ctx.strokeStyle='#201200';ctx.lineWidth=3.5;
@@ -830,8 +834,8 @@ requestAnimationFrame(frame);
 window.render_game_to_text=()=>JSON.stringify({mode,time:+time.toFixed(1),score:Math.floor(score),kills,level,hp:Math.ceil(P.hp),maxhp:P.maxhp,
  player:{x:Math.round(P.x),y:Math.round(P.y)},enemies:enemies.length,coins:coins.length,blackout,nextBlackout:Math.round(nextBlackout),
  generator:generator?{x:Math.round(generator.x),y:Math.round(generator.y)}:null,genProgress:+genProgress.toFixed(2),
- boss:!!bossRef,chest:!!chest,nearest:(()=>{const e=typeof enemies!=='undefined'&&enemies.length?enemies.reduce((m,e)=>{const d=(e.x-P.x)**2+(e.y-P.y)**2;return d<m.d?{d,e}:m;},{d:1e18,e:null}).e:null;return e?{type:e.type,dx:Math.round(e.x-P.x),dy:Math.round(e.y-P.y),dist:Math.round(Math.hypot(e.x-P.x,e.y-P.y))}:null;})(),upgrades:{drift:P.drift,sapa:P.sapa,pos:P.pos,genOver:P.genOver,bribe:P.bribe,orbit:P.orbit,chain:P.chain,shots:P.shots},
- choices:currentChoices.map(c=>c.id),deathCode:typeof deathCode!=='undefined'?deathCode:null,diedTo,fps:+fpsEMA.toFixed(1),frameMs:+frameMsEMA.toFixed(2),audio:AC?AC.state:'none',voices});
+ boss:!!bossRef,bossPos:bossRef?{x:Math.round(bossRef.x),y:Math.round(bossRef.y),seg:bossRef.seg.length}:null,chest:!!chest,nearest:(()=>{const e=typeof enemies!=='undefined'&&enemies.length?enemies.reduce((m,e)=>{const d=(e.x-P.x)**2+(e.y-P.y)**2;return d<m.d?{d,e}:m;},{d:1e18,e:null}).e:null;return e?{type:e.type,dx:Math.round(e.x-P.x),dy:Math.round(e.y-P.y),dist:Math.round(Math.hypot(e.x-P.x,e.y-P.y))}:null;})(),upgrades:{drift:P.drift,sapa:P.sapa,pos:P.pos,genOver:P.genOver,bribe:P.bribe,orbit:P.orbit,chain:P.chain,shots:P.shots},
+ version:VERSION,bossT:Math.round(bossT),parts:parts.length,trails:trails.length,splats:splatCount,lastHurt,choices:currentChoices.map(c=>c.id),deathCode:typeof deathCode!=='undefined'?deathCode:null,diedTo,fps:+fpsEMA.toFixed(1),frameMs:+frameMsEMA.toFixed(2),audio:AC?AC.state:'none',voices});
 window.advanceTime=ms=>{const steps=Math.max(1,Math.round(ms/(1000/60)));for(let i=0;i<steps;i++)update(1/60);render();};
 window.__wahala={
  start:startGame,
@@ -842,7 +846,8 @@ window.__wahala={
  grantXP(n){gainXP(n);},
  center(){P.x=ARENA/2;P.y=ARENA/2;cam.x=P.x;cam.y=P.y;},
  teleportToGenerator(){if(generator){P.x=generator.x;P.y=generator.y;cam.x=P.x;cam.y=P.y;}},
- killPlayer(){diedTo='Oga Rugpull'+(blackout?' (NEPA Blackout)':'');P.hp=0;gameOver();},
+ killPlayer(){diedTo=lastHurt+(blackout?' (NEPA Blackout)':'');P.hp=0;gameOver();},
+ hurt(dmg,src){P.invuln=0;hurtPlayer(dmg,src);},
  setHP(n){P.hp=n;},
  audio:()=>({state:AC?AC.state:'none',voices,maxVoices:MAXVOICES,masterGain:master?master.gain.value:null,comp:comp?{threshold:comp.threshold.value,knee:comp.knee.value,ratio:comp.ratio.value,attack:comp.attack.value,release:comp.release.value}:null}),
  state:()=>JSON.parse(window.render_game_to_text())
