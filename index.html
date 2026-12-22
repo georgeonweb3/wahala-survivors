@@ -84,13 +84,13 @@ h1 span{color:#2ee66b;text-shadow:0 4px 0 #0a5c2e,0 8px 0 #000,0 0 42px rgba(46,
 </div>
 <script>
 "use strict";
-/* WAHALA SURVIVORS V2.2 — Astra spec + evidence-parity fixes. Vanilla Canvas2D+WebAudio, zero assets.
+/* WAHALA SURVIVORS V2.3 — Astra spec + evidence-parity fixes. Vanilla Canvas2D+WebAudio, zero assets.
    Score code FNV-1a checksum over score/kills/time/level for contest verification. */
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';}
 addEventListener('resize',resize);resize();
-const ARENA=2600,TAU=Math.PI*2,VERSION='2.2';
+const ARENA=2600,TAU=Math.PI*2,VERSION='2.3';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a),irand=(a,b)=>Math.floor(rand(a,b+1));
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const $=id=>document.getElementById(id);
@@ -179,7 +179,7 @@ const ETYPES={
  boss:{hp:2600,sp:62,r:64,dmg:30,xp:40,score:500,name:'Oga Rugpull',col:'#ff2e63'}
 };
 function spawnEnemy(type,ang,dist){
- if(enemies.length>160)return null; // perf guard: >>blackout density (~37 telemetry), bounds separation O(n^2) late game
+ if(type!=='boss'&&enemies.length>160)return null; // boss bypasses cap: never silently skipped // perf guard: >>blackout density (~37 telemetry), bounds separation O(n^2) late game
  const a=ang!==undefined?ang:rand(0,TAU),d=dist!==undefined?dist:Math.max(W,H)*.62+rand(60,220);
  const x=clamp(P.x+Math.cos(a)*d,60,ARENA-60),y=clamp(P.y+Math.sin(a)*d,60,ARENA-60);
  const base=ETYPES[type],scale=1+time/150+(wave-1)*.18;
@@ -198,7 +198,7 @@ function spawnTick(dt){
    const n=time<30?2:1; // dense early fodder that pops
    for(let i=0;i<n;i++)spawnEnemy(type);
  }
- if(time>=bossT){bossT+=180;wave++;const b=spawnEnemy('boss',rand(0,TAU),560);banner('⚠ OGA RUGPULL DON COME! ⚠','warn',2600);SFX.boss();shake(14,P.x,P.y);}
+ if(time>=bossT){wave++;const b=spawnEnemy('boss',rand(0,TAU),560);if(b){bossT+=180;banner('⚠ OGA RUGPULL DON COME! ⚠','warn',2600);SFX.boss();shake(14,P.x,P.y);}else wave--; /* spawn failed: retry next tick, no banner/wave advance */}
 }
 function shake(mag,fromX,fromY){shakeMag=Math.min(22,Math.max(shakeMag,mag));const a=Math.atan2(P.y-fromY,P.x-fromX);shakeX=Math.cos(a)*mag;shakeY=Math.sin(a)*mag;}
 function burst(x,y,col,n,sp=260,life=.5,size=4){for(let i=0;i<n&&parts.length<650;i++){const a=rand(0,TAU),s=rand(sp*.25,sp);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(life*.4,life),max:life,col,size:rand(size*.4,size)});}}
@@ -292,8 +292,9 @@ function startBlackout(){
  generator={x:clamp(P.x+Math.cos(a)*d,160,ARENA-160),y:clamp(P.y+Math.sin(a)*d,160,ARENA-160),r:44};
  banner('⚡ NEPA DON TAKE LIGHT! ⚡','warn',2800);SFX.zap();shake(16,P.x,P.y);whiteFlash=.12;
 }
+function nextBlackoutAt(t){let n=(Math.floor(t/60)+1)*60;if(n-t<20)n+=60;return n;} // every 60s from run start (60/120/180), >=20s breathing room if restore late
 function restorePower(){
- blackout=false;nextBlackout=time+60;generator=null;genProgress=0;
+ blackout=false;nextBlackout=nextBlackoutAt(time);warned=false;generator=null;genProgress=0;
  banner('💡 POWER RESTORED! 💡','',2800);SFX.restore();whiteFlash=.5;shake(18,P.x,P.y);
  burst(P.x,P.y,'#ffffff',80,700,.9,6);burst(P.x,P.y,'#ffd23f',60,520,.9,5);
  for(const e of[...enemies]){if(e.type!=='boss'){dropCoins(e.x,e.y,Math.round(e.xp*3));splat(e.x,e.y,'rgba(255,190,60,.35)',e.r*.9);e.dead=true;kills++;score+=e.score;}}
@@ -301,7 +302,7 @@ function restorePower(){
  enemies=enemies.filter(e=>!e.dead);
  score+=300;
 }
-function endBlackoutDark(){blackout=false;nextBlackout=time+60;generator=null;banner('NEPA bring light back… small small','',2200);SFX.restore();}
+function endBlackoutDark(){blackout=false;nextBlackout=nextBlackoutAt(time);warned=false;generator=null;banner('NEPA bring light back… small small','',2200);SFX.restore();}
 
 /* update */
 function inputVec(){
@@ -827,7 +828,7 @@ function frame(now){
  let rawDt=(now-lastT)/1000;let dt=Math.min(.05,rawDt);lastT=now;
  if(rawDt>0&&rawDt<.5){frameMsEMA=frameMsEMA*.92+(rawDt*1000)*.08;fpsEMA=fpsEMA*.92+(1/rawDt)*.08;}
  if(mode==='play')update(dt);
- else{time+=dt*.25;for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);}
+ else{for(const p of parts) /* non-play: game clock frozen (pause/level-up/start/death) */{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);}
  render();
 }
 requestAnimationFrame(frame);
